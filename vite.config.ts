@@ -1,0 +1,28 @@
+/// <reference types="vitest/config" />
+import path from 'node:path';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import pkg from './package.json' with { type: 'json' };
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // Relative base so the bundle loads from the Capacitor WebView without a server URL.
+  base: './',
+  resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
+  build: {
+    outDir: 'dist',
+    target: 'es2020',
+    rollupOptions: {
+      output: {
+        // Keep the long-form learning content in its own cacheable chunk.
+        manualChunks(id) {
+          if (id.includes('/src/content/')) return 'content';
+          if (id.includes('node_modules/react')) return 'react';
+        },
+      },
+    },
+  },
+  test: { environment: 'jsdom', include: ['src/**/*.test.ts'] },
+});
